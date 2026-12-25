@@ -22,3 +22,9 @@ A one-page app for browsing and editing a family history kept in Baserow. `dist/
     npm run build   # src/ and fonts/ into dist/
 
 Fonts: Literata and Source Sans 3, under the SIL Open Font License (see `fonts/`).
+
+## The family tree
+
+`src/055-tree.js` draws the tree, family and fan views inside a shadow root (`src/tree/` holds its styles and markup). `src/025-tree-data.js` prepares its records from the rows in memory. Uncertain parents come from Baserow: a "Stepson" or "Stepdaughter" census entry, or a line in Needs Checking such as `Step-parent: Full Name (b. 1870)`.
+
+This repository is public. Never add family names, notes, photos or keys to it.

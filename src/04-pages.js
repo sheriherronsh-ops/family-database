@@ -61,14 +61,14 @@ pages.person = id => {
   if (!p) return missing('person');
   const parents = linked(p, 'Parents').sort((a, b) => sex(b).localeCompare(sex(a))), spouses = linked(p, 'Spouses'), kids = linked(p, 'Children').sort(byBirth);
   const sibs = siblings(p), others = otherRelatives(p), recs = recordsOf(p), pics = images(p.Photos), kin = kinOf(p), years = censusYears(p);
-  const short = p['First Name'].split(' ')[0] || 'this person', step = recs.find(c => /^step-?\s?(son|daughter|child)/i.test(c['Relation to Head'] || ''));
+  const short = p['First Name'].split(' ')[0] || 'this person', doubts = doubtsOf(p);
   view.innerHTML = `<article class="person">
     <header class="who">${face(p, 'big')}<div><h1>${esc(plainName(p))}</h1><p>${esc(lifespan(p))}${p.Nickname ? `, known as ${esc(p.Nickname)}` : ''}</p>
       <p class="tags">${kin ? `<span>${esc(kin)}</span>` : ''}${p['Possibly Living'] === 'Yes' ? '<span class="living">May be living</span>' : ''}</p></div>
       <div class="acts"><button class="btn primary" data-act="edit">Edit</button><a class="btn" href="#/tree/${p.id}">See in tree</a></div></header>
     ${p['Needs Checking'] ? `<aside class="flag"><b>To check</b><p>${esc(p['Needs Checking'])}</p></aside>` : ''}
     <section class="family" aria-label="Family">
-      <div class="tier"><h2>Parents</h2><div class="cards">${parents.map(x => card(x)).join('')}${parents.length < 2 ? addButton('Parents', 'Add a parent') : ''}</div>${step && parents.length ? `<p class="hint">The ${esc(step['Census Year'])} census lists ${esc(short)} as a ${esc(step['Relation to Head'].toLowerCase())}, so one of these may be a step-parent.</p>` : ''}</div>
+      <div class="tier"><h2>Parents</h2><div class="cards">${parents.map(x => card(x, MARK_LABEL[doubts.get(x.id)])).join('')}${parents.length < 2 ? addButton('Parents', 'Add a parent') : ''}</div>${[...doubts].filter(([, k]) => k === 'step').map(([x, k]) => `<p class="hint">${esc(doubtText(p, person(x), k))}</p>`).join('')}</div>
       <div class="tier now"><h2>${esc(short)}${spouses.length ? ' and spouse' + (spouses.length > 1 ? 's' : '') : ''}</h2><div class="cards"><div class="card self">${face(p)}<span><b>${esc(plainName(p))}</b><small>${esc(lifespan(p))}</small></span></div>${spouses.map(x => card(x)).join('')}${addButton('Spouses', 'Add a spouse')}</div></div>
       <div class="tier"><h2>Children</h2><div class="cards">${kids.map(x => card(x)).join('')}${addButton('Children', 'Add a child')}</div></div>
     </section>
@@ -76,18 +76,20 @@ pages.person = id => {
       <section><h2>Life</h2>${facts([['Born', [p['Date Born'], p.Birthplace].filter(Boolean).join(', ')], ['Died', [p['Date Died'], p['Place Died']].filter(Boolean).join(', ')], ['Occupation', p.Vocation], ['Race', p.Race], ['Gender', p.Gender], ['Name notes', p['Name Notes']]]) || '<p class="empty">No dates or places yet.</p>'}</section>
       <section><h2>Story</h2>${p.Biography ? `<div class="story ${p.Biography.length > 900 ? 'long' : ''}">${linkify(p.Biography)}</div>${p.Biography.length > 900 ? '<button class="link" data-act="more">Read all of it</button>' : ''}` : '<p class="empty">Nothing written yet. Press Edit to add what you know.</p>'}</section>
       <section><h2>Photos</h2><div class="photos">${pics.map((f, i) => `<button data-act="photo" data-i="${i}"><img src="${safeUrl(f.url)}" alt="${esc(f.visible_name)}" loading="lazy"></button>`).join('')}<button class="add" data-act="upload" data-field="Photos">Add photos</button></div></section>
+      ${papers(p).length ? `<section><h2>Papers</h2><ul class="recs papers">${papers(p).map(f => `<li><a href="${safeUrl(f.url)}" target="_blank" rel="noopener noreferrer">${esc((f.visible_name || f.name).replace(/\.\w{3,4}$/, ''))}</a></li>`).join('')}</ul></section>` : ''}
     </div><div>
       <section><h2>Census</h2>${years.length ? `<ol class="strip" aria-label="Census years in ${esc(short)}’s lifetime">${years.map(y => y.record ? `<li><a href="#/record/${y.record.id}" title="See the ${y.year} record">${y.year}</a></li>` : `<li class="gap"><button data-act="census" data-year="${y.year}" title="Add a ${y.year} record">${y.year}</button></li>`).join('')}</ol>${years.some(y => !y.record) ? `<p class="hint">Dashed years have no record yet${years.some(y => y.year === 1890 && !y.record) ? '. Most of the 1890 census was destroyed' : ''}.</p>` : ''}` : ''}
         ${recs.length ? `<ul class="recs">${recs.map(c => `<li><a href="#/record/${c.id}"><b>${esc(c['Census Year'])}</b><span>${esc(place(c) || 'Place not recorded')}<small>${esc([c['Age at Census'] && `Age ${c['Age at Census']}`, c['Relation to Head'], c.Vocation, images(c['Census Image']).length ? 'has page image' : ''].filter(Boolean).join(', '))}</small></span></a></li>`).join('')}</ul>` : '<p class="empty">No census records yet.</p>'}
         <button class="btn" data-act="census">Add census record</button></section>
       ${sibs.length ? `<section><h2>Brothers and sisters</h2><div class="cards one">${sibs.map(x => card(x)).join('')}</div></section>` : ''}
       <section><h2>Other relatives</h2><div class="cards one">${others.map(x => card(x)).join('')}${addButton('Other Relatives', 'Add a relative')}</div></section>
-      <section class="quiet"><button class="link" data-act="unlink">Remove a family link</button><a href="https://baserow.io/database/${api.tables.database}/table/${api.tables.people}/row/${p.id}" target="_blank" rel="noopener noreferrer">Open in Baserow</a><button class="link bad" data-act="delete">Delete this person</button></section>
+      <section class="quiet">${parents.length ? '<button class="link" data-act="doubt">Mark a parent as uncertain</button>' : ''}<button class="link" data-act="unlink">Remove a family link</button><a href="https://baserow.io/database/${api.tables.database}/table/${api.tables.people}/row/${p.id}" target="_blank" rel="noopener noreferrer">Open in Baserow</a><button class="link bad" data-act="delete">Delete this person</button></section>
     </div></div></article>`;
   const act = {
     edit: () => editPerson(p),
     relative: b => addRelative(p, b.dataset.field),
     unlink: () => unlinkRelative(p),
+    doubt: () => doubtParent(p),
     census: b => editCensus(null, p, b.dataset.year),
     upload: b => uploadTo('people', p.id, b.dataset.field),
     photo: b => showPhoto('people', p.id, 'Photos', pics[b.dataset.i]),
@@ -97,31 +99,9 @@ pages.person = id => {
   view.querySelector('.person').onclick = e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act](b); };
 };
 
-pages.tree = (id, query) => {
-  const p = person(id) || person(db.homeId) || [...db.people.values()][0];
-  if (!p) return missing('person');
-  const gens = Math.min(6, Math.max(3, +query.get('g') || 4));
-  const pair = q => {
-    const l = linked(q, 'Parents'), dad = l.find(x => x.Gender === 'Male') || l.find(x => x.Gender !== 'Female'), mum = l.find(x => x !== dad && x.Gender !== 'Male') || l.find(x => x !== dad);
-    return { dad, mum, more: l.length - !!dad - !!mum };
-  };
-  const cell = (q, child, g) => {
-    if (!q) return `<div class="node none"><button class="add" data-child="${child.id}">Add a parent</button></div>`;
-    const up = linked(q, 'Parents').length;
-    return `<div class="node">${card(q, g ? '' : kinOf(q))}${g && g === gens - 1 && up ? `<a class="on" href="#/tree/${q.id}?g=${gens}" aria-label="Continue the tree from ${esc(plainName(q))}" title="Continue from here"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>` : ''}</div>`;
-  };
-  const branch = (q, child, g) => {
-    if (!q || g === gens - 1) return `<div class="branch">${cell(q, child, g)}</div>`;
-    const { dad, mum, more } = pair(q);
-    const known = dad || mum;
-    return `<div class="branch">${cell(q, child, g)}${known || g < 1 ? `<div class="ups">${branch(dad, q, g + 1)}${branch(mum, q, g + 1)}${more > 0 ? `<a class="extra" href="#/person/${q.id}">${plural(more, 'more parent')} listed</a>` : ''}</div>` : `<div class="ups only">${branch(null, q, gens - 1)}</div>`}</div>`;
-  };
-  const kids = linked(p, 'Children').sort(byBirth);
-  view.innerHTML = `<div class="bar"><h1>${esc(plainName(p))}’s ancestors</h1><div class="acts"><label for="g">Generations</label><select id="g">${[3, 4, 5, 6].map(n => `<option ${n === gens ? 'selected' : ''}>${n}</option>`).join('')}</select>${p.id !== db.homeId && person(db.homeId) ? `<a class="btn" href="#/tree/${db.homeId}?g=${gens}">Back to ${esc(person(db.homeId)['First Name'].split(' ')[0])}</a>` : ''}</div></div>
-    ${kids.length ? `<nav class="down" aria-label="Children"><span>Go down to</span>${kids.map(k => `<a href="#/tree/${k.id}?g=${gens}">${esc(plainName(k))}</a>`).join('')}</nav>` : ''}
-    <div class="tree" tabindex="0" role="region" aria-label="Family tree, scrolls sideways">${branch(p, null, 0)}</div>`;
-  $('#g').onchange = e => { location.hash = `#/tree/${p.id}?g=${e.target.value}`; };
-  view.querySelector('.tree').onclick = e => { const b = e.target.closest('[data-child]'); if (b) addRelative(person(b.dataset.child), 'Parents'); };
+pages.tree = id => {
+  familyTree.open(id);
+  view.innerHTML = `<h1 class="unseen">${esc(familyTree.name())} family tree</h1>`;
 };
 
 pages.census = () => {
@@ -173,7 +153,7 @@ pages.check = which => {
   const lists = CHECKS.map(k => ({ ...k, people: [...db.people.values()].filter(k.test) })), now = lists.find(l => l.id === which) || lists[0];
   const l = now.people.sort((a, b) => !kinOf(a) - !kinOf(b) || a.Name.localeCompare(b.Name));
   view.innerHTML = `<div class="bar"><h1>To check</h1></div><nav class="tabs" aria-label="Lists">${lists.map(x => `<a href="#/check/${x.id}" ${x === now ? 'aria-current="page"' : ''}>${esc(x.title)} <small>${x.people.length}</small></a>`).join('')}</nav><p class="hint">${esc(now.about)} Your relatives come first.</p><div class="cards" id="list"></div>`;
-  if (l.length) flow($('#list'), l, p => card(p, /notes|duplicates/.test(now.id) ? p['Needs Checking'] : kinOf(p)));
+  if (l.length) flow($('#list'), l, p => card(p, /notes|duplicates/.test(now.id) ? p['Needs Checking'] || 'A parent is uncertain' : kinOf(p)));
   else $('#list').innerHTML = '<p class="empty">Nothing here. All clear.</p>';
 };
 

@@ -6,6 +6,8 @@ function render() {
   const page = Object.hasOwn(pages, name) ? name : '';
   watcher?.disconnect();
   const y = scrollY;
+  if (page !== 'tree') familyTree.hide();
+  document.body.classList.toggle('on-tree', page === 'tree');
   pages[page](id, new URLSearchParams(q));
   document.querySelectorAll('[data-nav]').forEach(a => {
     const on = a.dataset.nav === page || (page === 'person' && a.dataset.nav === 'people') || (page === 'record' && a.dataset.nav === 'census');
@@ -84,7 +86,9 @@ function settings() {
   });
 }
 
-finder($('#q'), $('#hits'), p => { location.hash = `#/person/${p.id}`; });
+// The tree fills the space below the bar, whose height changes with the screen.
+new ResizeObserver(() => document.documentElement.style.setProperty('--top-height', `${$('#top').offsetHeight}px`)).observe($('#top'));
+finder($('#q'), $('#hits'), p => { if (document.body.classList.contains('on-tree')) familyTree.find(p.id); else location.hash = `#/person/${p.id}`; });
 $('#add-person').onclick = () => newPerson();
 $('#settings').onclick = settings;
 const savedKey = localStorage.getItem(KEY);

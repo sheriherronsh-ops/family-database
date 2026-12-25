@@ -125,6 +125,19 @@ function unlinkRelative(p) {
   });
 }
 
+function doubtParent(p) {
+  const parents = linked(p, 'Parents'), doubts = doubtsOf(p);
+  openForm({
+    title: `Parents of ${plainName(p)}`,
+    body: `<p class="wide">An uncertain parent is joined with a dashed line in the tree.</p>${parents.map(q => choose(plainName(q), `p${q.id}`, doubts.get(q.id) || '', [['', 'Certain'], ['step', 'May be a step-parent'], ['stepparent', 'Is a step-parent'], ['unproven', 'Not proven']])).join('')}`,
+    onSave: async (v, { force }) => {
+      let row = p;
+      for (const q of parents) if (v[`p${q.id}`] !== (doubts.get(q.id) || '')) row = { ...row, ...markChange(row, q, v[`p${q.id}`]).set };
+      done(row === p ? [] : await commit([{ table: 'people', id: p.id, set: { 'Needs Checking': row['Needs Checking'] } }], { force }));
+    },
+  });
+}
+
 function editCensus(c, p, year = '') {
   const v = c || { 'Census Year': year }, who = c ? linkedIn(c, 'Person') : p ? [p] : [];
   let warned = '';

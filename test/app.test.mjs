@@ -154,3 +154,34 @@ test('a stepchild in the census is pointed out beside the parents', async () => 
   await page.reload(); await page.waitForSelector('.hello'); await go(`#/person/${db.id.tom}`);
   assert.match(await page.textContent('.tier .hint'), /1930 census lists Tom as a stepson/);
 });
+
+const inTree = (page, f, arg) => page.evaluate(`(${f})(document.querySelector('#tree').shadowRoot, ${JSON.stringify(arg)})`);
+test('the tree opens from the menu, follows edits and leaves cleanly', async () => {
+  const { page, db, errors, saved } = await start();
+  await page.click('#top nav >> text=Tree'); await page.waitForSelector('#tree .card');
+  assert.match(await inTree(page, r => r.querySelector('.card.me b').textContent), /Ada Marsh/);
+  await page.click(`#tree .card[data-id="${db.id.tom}"]`);
+  assert.match(await inTree(page, r => r.querySelector('#side').textContent), /Ada’s father/);
+  assert.equal(await page.evaluate(() => window.hacked), undefined);
+  await page.click('#tree [data-edit]'); await page.fill('[name="Last Name"]', 'Marshall'); await page.click('[data-save]'); await saved();
+  assert.match(await inTree(page, (r, id) => r.querySelector(`.card[data-id="${id}"] b`).textContent, db.id.tom), /Tom Marshall/);
+  for (const m of ['family', 'fan']) { await page.click(`#tree [data-mode=${m}]`); assert.ok(await inTree(page, r => r.querySelectorAll('[data-id]').length > 3)); }
+  await page.click('#tree #facts'); assert.match(await inTree(page, r => r.querySelector('#side').textContent), /4 recorded ancestors of Ada/);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#tree #save')]); assert.match(file.suggestedFilename(), /Ada Marsh family tree\.png/);
+  await page.fill('#q', 'gus'); await page.keyboard.press('Enter'); assert.match(await inTree(page, r => r.querySelector('#side h2').textContent), /Gus/);
+  await page.click('#top nav >> text=People'); await page.waitForSelector('#list'); assert.ok(!await page.isVisible('#tree'));
+  await page.goBack(); await page.waitForSelector('#tree', { state: 'visible' }); assert.equal(await page.locator('#list').count(), 0); assert.deepEqual(errors, []);
+});
+
+test('an uncertain parent is dashed in the tree, noted in Baserow, and can be confirmed', async () => {
+  const { page, go, db, saved } = await start();
+  const mark = async v => { await go(`#/person/${db.id.tom}`); await page.click('[data-act=doubt]'); await page.selectOption(`[name=p${db.id.gus}]`, v); await page.click('[data-save]'); await saved(); };
+  await mark('unproven'); assert.equal(db.people.get(db.id.tom)['Needs Checking'], 'Unproven parent: Gus Marsh (b. 1890)');
+  await go(`#/person/${db.id.gus}`); assert.match(await page.textContent('.tags span'), /not certain/);
+  await go('#/tree'); assert.equal(await inTree(page, r => r.querySelectorAll('#lines path.q').length), 1);
+  await mark(''); assert.equal(db.people.get(db.id.tom)['Needs Checking'], '');
+  db.put(db.C, db.id.c2, { 'Relation to Head': 'Stepson' }); await page.reload(); await page.waitForSelector('.person');
+  await go(`#/person/${db.id.tom}`); assert.match(await page.textContent('.tier .kin'), /May be a step-parent/);
+  await mark(''); assert.equal(db.people.get(db.id.tom)['Needs Checking'], 'Confirmed parent: Gus Marsh (b. 1890)');
+  assert.equal(await page.locator('.tier .hint').count(), 0);
+});

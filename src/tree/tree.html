@@ -1,0 +1,15 @@
+<div id="view"><div id="world"><svg id="lines" width="1" height="1" aria-hidden="true"></svg></div></div>
+<header class="glass"><h2 class="name" id="who"></h2>
+<div class="seg" role="group" aria-label="View"><button data-mode="tree" aria-pressed="true">Tree</button><button data-mode="family" aria-pressed="false">Family</button><button data-mode="fan" aria-pressed="false">Fan</button></div>
+<select id="gen" aria-label="Generations back"><option value="2">2 generations</option><option value="3" selected>3 generations</option><option value="4">4 generations</option><option value="5">5 generations</option><option value="6">6 generations</option><option value="7">7 generations</option><option value="99">All</option></select></header>
+<div id="era" aria-live="polite" class="off"></div>
+<div id="zoom" class="glass"><button id="zi" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button id="zo" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button id="zf" aria-label="Fit everything on screen"><svg viewBox="0 0 24 24"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg></button></div>
+<div id="dock" class="glass" role="toolbar" aria-label="Actions">
+<button id="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg>Home</button>
+<button id="grow"><svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z"/></svg><span>Grow</span></button>
+<button id="facts"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Facts</button>
+<button id="lucky"><svg viewBox="0 0 24 24"><path d="M12 3l2.300 6.700L21 12l-6.700 2.300L12 21l-2.300-6.700L3 12l6.700-2.300z"/></svg>Surprise</button>
+<button id="save"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg>Save</button></div>
+<aside id="side" class="glass" aria-label="Details" hidden></aside>
+<div id="toast" class="glass off" role="status"></div>
+<dialog id="pic" aria-label="Photos"><div id="reel"></div><nav><button id="pp">Previous</button><button id="pn">Next</button><button id="px">Close</button></nav></dialog>

@@ -1,5 +1,5 @@
 // The records in memory, how people are related, and how changes are saved.
-const db = { people: new Map(), census: new Map(), byPerson: new Map(), homeId: 0, kin: new Map(), loadedAt: null };
+const db = { people: new Map(), census: new Map(), byPerson: new Map(), homeId: 0, kin: new Map(), doubts: new Map(), version: 0, loadedAt: null };
 const LINKS = {
   people: new Set(['Parents', 'Children', 'Spouses', 'Other Relatives']),
   census: new Set(['Person', 'Head of Household', 'Cohabitators']),
@@ -39,7 +39,10 @@ function index() {
   }
   for (const l of db.byPerson.values()) l.sort((a, b) => a['Census Year'] - b['Census Year']);
   for (const p of db.people.values()) p._key = fold([p.Name, p.Nickname, p['Name in Original Tree']].join(' '));
+  db.doubts = new Map();
+  for (const p of db.people.values()) { const d = findDoubts(p); if (d.size) db.doubts.set(p.id, d); }
   db.kin = kinship(db.homeId);
+  db.version++;
 }
 
 async function loadAll(onProgress) {
@@ -79,12 +82,11 @@ function kinLabel(p, up, down) {
   const gap = Math.abs(up - down);
   return `${nth(Math.min(up, down) - 1)} cousin${gap ? `, ${gap === 1 ? 'once' : gap === 2 ? 'twice' : `${gap} times`} removed` : ''}`;
 }
-function kinship(rootId) {
-  const kin = new Map(), root = person(rootId);
-  if (!root) return kin;
-  const up = new Map([[root.id, 0]]), queue = [root];
-  for (const p of queue) for (const q of linked(p, 'Parents')) if (!up.has(q.id)) { up.set(q.id, up.get(p.id) + 1); queue.push(q); }
-  const best = new Map();
+// Blood relatives of one person as id -> [generations up, generations down]. Links in doubt are followed only if asked.
+function bloodOf(root, doubtful) {
+  const sure = (child, parent) => doubtful || !doubtsOf(child).has(parent.id);
+  const up = new Map([[root.id, 0]]), queue = [root], best = new Map();
+  for (const p of queue) for (const q of linked(p, 'Parents')) if (!up.has(q.id) && sure(p, q)) { up.set(q.id, up.get(p.id) + 1); queue.push(q); }
   for (const [aid, u] of up) {
     const seen = new Set([aid]);
     let level = [person(aid)];
@@ -93,17 +95,25 @@ function kinship(rootId) {
       for (const p of level) {
         const old = best.get(p.id);
         if (!old || u + d < old[0] + old[1]) best.set(p.id, [u, d]);
-        for (const c of linked(p, 'Children')) if (!seen.has(c.id)) { seen.add(c.id); next.push(c); }
+        for (const c of linked(p, 'Children')) if (!seen.has(c.id) && sure(c, p)) { seen.add(c.id); next.push(c); }
       }
       level = next;
     }
   }
-  const who = root['First Name'].split(' ')[0] || 'Home person';
-  const own = `${who}’${/s$/i.test(who) ? '' : 's'}`;
-  for (const [id, [u, d]] of best) if (id !== root.id) kin.set(id, `${own} ${kinLabel(person(id), u, d)}`);
-  for (const id of [...best.keys()]) for (const s of linked(person(id), 'Spouses')) if (!best.has(s.id)) {
-    kin.set(s.id, id === root.id ? `${own} ${word(s, 'husband', 'wife', 'spouse')}` : `Married to ${plainName(person(id))}`);
-  }
+  return best;
+}
+function kinship(rootId) {
+  const kin = new Map(), root = person(rootId);
+  if (!root) return kin;
+  const own = possessive(root['First Name'].split(' ')[0] || 'Home person');
+  const blood = bloodOf(root, false), name = (base, note = '') => ([id, [u, d]]) => { if (id !== root.id && !kin.has(id)) kin.set(id, `${base} ${kinLabel(person(id), u, d)}${note}`); };
+  [...blood].forEach(name(own));
+  [...bloodOf(root, true)].forEach(name(own, ' (link not certain)'));
+  const near = [...kin.keys()];
+  for (const s of linked(root, 'Spouses')) if (!kin.has(s.id)) kin.set(s.id, `${own} ${word(s, 'husband', 'wife', 'spouse')}`);
+  for (const id of near) for (const s of linked(person(id), 'Spouses')) if (s.id !== root.id && !kin.has(s.id)) kin.set(s.id, `Married to ${plainName(person(id))}`);
+  // Then the home person's in-laws.
+  for (const s of linked(root, 'Spouses')) for (const [id, [u, d]] of bloodOf(s, true)) if (id !== s.id && id !== root.id && !kin.has(id)) kin.set(id, `${word(s, 'Husband’s', 'Wife’s', 'Spouse’s')} ${kinLabel(person(id), u, d)}`);
   return kin;
 }
 const kinOf = p => p.id === db.homeId ? 'Home person' : db.kin.get(p.id) || '';
@@ -190,6 +200,8 @@ function personChanges(p, values) {
   const renamed = ['First Name', 'Last Name', 'Suffix', 'Birth Year'].some(f => !same(p[f], next[f]));
   if (renamed) next.Name = v.Name = uniqueName(next, p.id);
   changes.push({ table: 'people', id: p.id, set: v });
+  // Doubt notes on the children name this parent, so they follow the new name.
+  if (renamed) for (const kid of linked(p, 'Children')) if (doubtsOf(kid).has(p.id) && kid['Needs Checking']?.includes(`: ${p.Name}`)) changes.push({ table: 'people', id: kid.id, set: { 'Needs Checking': kid['Needs Checking'].replace(`: ${p.Name}`, `: ${next.Name}`) } });
   if (renamed) for (const c of recordsOf(p)) {
     const set = {};
     if (c['Census Record'] === censusTitle(c['Census Year'], p)) set['Census Record'] = censusTitle(c['Census Year'], next);
@@ -208,9 +220,10 @@ function censusYears(p) {
   const last = d || Math.max(...recs.map(r => +r['Census Year']), p['Possibly Living'] === 'Yes' ? 1950 : 0);
   return DECADES.filter(y => y >= b && y <= last).map(y => ({ year: y, record: recs.find(r => +r['Census Year'] === y) }));
 }
+const papers = p => (p.Documents || []).filter(f => /^https:\/\//.test(f.url || ''));
 const isDuplicate = p => /possible duplicate/i.test(p['Needs Checking'] || '');
 const CHECKS = [
-  { id: 'notes', title: 'Has a note to check', about: 'Dates that disagree and other questions noted on the record.', test: p => p['Needs Checking'] && !isDuplicate(p) },
+  { id: 'notes', title: 'Has a note to check', about: 'Dates that disagree and other questions noted on the record.', test: p => !isDuplicate(p) && (doubtsOf(p).size || notesOf(p['Needs Checking']).some(n => markIn(n)?.[0] !== 'sure')) },
   { id: 'duplicates', title: 'Possible duplicates', about: 'Two entries that may be the same person.', test: isDuplicate },
   { id: 'born', title: 'No birth date', about: 'Not even a year is recorded.', test: p => !bornYear(p) },
   { id: 'parents', title: 'No parents linked', about: 'Where a family line stops.', test: p => !ids(p.Parents).length },
