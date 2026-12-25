@@ -62,6 +62,12 @@ function pickHome() {
   $('#later').onclick = () => { $('#top').hidden = false; render(); };
 }
 
+// Coming back after a while reads Baserow again, so a phone and a computer stay in step.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !db.loadedAt || dlg.open || Date.now() - db.loadedAt < 5 * 60e3) return;
+  try { await loadAll(() => {}); if (!dlg.open && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) render(); } catch { /* Settings, Refresh reports problems */ }
+});
+
 function settings() {
   const rows = db.people.size + db.census.size;
   openForm({

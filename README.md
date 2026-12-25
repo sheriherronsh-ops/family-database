@@ -1,6 +1,6 @@
 # Family Database
 
-A one-page app for browsing and editing a family history kept in Baserow. `dist/Family Database.html` is the whole app: open it by double-clicking.
+A one-page app for browsing and editing a family history kept in Baserow. `dist/Family Database.html` is the whole app: open it by double-clicking. `docs/` holds the same app for a web address, for phones and tablets.
 
 ## How it works
 
