@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src https: data: blob:; connect-src https://api.baserow.io; form-action 'none'; base-uri 'none'">
+<title>Family Database</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header id="top" hidden>
+  <a class="brand" href="#/">Family Database</a>
+  <nav aria-label="Main">
+    <a href="#/people" data-nav="people">People</a>
+    <a href="#/tree" data-nav="tree">Tree</a>
+    <a href="#/census" data-nav="census">Census</a>
+    <a href="#/check" data-nav="check">To check</a>
+  </nav>
+  <div id="find">
+    <input id="q" type="search" autocomplete="off" placeholder="Find a person" aria-label="Find a person" role="combobox" aria-expanded="false" aria-controls="hits">
+    <div id="hits" role="listbox" hidden></div>
+  </div>
+  <button class="btn primary" id="add-person">Add person</button>
+  <button class="icon" id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button>
+</header>
+<main id="view" tabindex="-1"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

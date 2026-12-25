@@ -1,0 +1,24 @@
+# Family Database
+
+A one-page app for browsing and editing a family history kept in Baserow. `dist/Family Database.html` is the whole app: open it by double-clicking.
+
+## How it works
+
+- It reads and writes Baserow directly from the browser. There is no server.
+- The Baserow key is typed in once and kept in that browser's storage. It is never in this repository, and neither is any family data.
+- It finds the `People` and `Census Records` tables by name, so they must keep those names and their column names.
+
+## Rules it keeps when saving
+
+- Only edited fields are sent. The row is read again first, and a field that changed in Baserow meanwhile is not overwritten without asking.
+- Baserow does not mirror links within one table, so Parents/Children, Spouses and Other Relatives are always written on both people.
+- Changing a name or birth year also updates the unique name (`First Last (b. 1895)` pattern, `#2` for repeats), census titles and calculated census ages.
+- Brothers and sisters are worked out from shared parents. A person added here is not also written into siblings' Other Relatives.
+
+## Working on it
+
+    npm install
+    npm test        # builds, then runs against an invented family, never real records
+    npm run build   # src/ and fonts/ into dist/
+
+Fonts: Literata and Source Sans 3, under the SIL Open Font License (see `fonts/`).

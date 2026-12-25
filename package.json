@@ -1,0 +1,7 @@
+{
+  "name": "family-database",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node build.mjs && node --test test/app.test.mjs" },
+  "devDependencies": { "playwright": "^1.50.0" }
+}
