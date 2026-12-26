@@ -139,7 +139,7 @@ function show(id){
  for(const [y,w,h] of p.z||[])ev.push(`<dt>${esc(y)} census</dt><dd>${esc(w||'Place not recorded')}${h?`<small>Listed as: ${esc(h)}</small>`:''}</dd>`);
  fact('Died',p.d,p.dp);fact('Buried','',p.bu);fact('Work',p.v);fact('Also known as',p.k);
  const own=new Set(p.p||[]),line=pathTo(id),h=lived(p),long=(p.t||'').length>420;
- panel(`<div class="head">${face(p,lineOf(id))}<h2>${esc(p.n)}</h2><p>${esc(life(p))}</p><p>${esc(p.r)}</p><div class="acts">${id!==focus?`<button class="pill main" data-focus="${id}">Start tree here</button>`:''}${line&&id!==ROOT?`<button class="pill" data-line="${id}">Show line from ${esc(first)}</button>`:''}<button class="pill" data-edit="${id}">Edit</button><a class="pill" href="#/person/${id}">Full page</a></div></div>
+ panel(`<div class="head">${face(p,lineOf(id))}<h2>${esc(p.n)}</h2><p>${esc(life(p))}</p><p>${esc(p.r)}</p><div class="acts">${id!==focus?`<button class="pill main" data-focus="${id}">Start tree here</button>`:''}${line&&id!==ROOT?`<button class="pill" data-line="${id}">Show line from ${esc(first)}</button>`:''}${me.role==='viewer'?'':`<button class="pill" data-edit="${id}">Edit</button>`}<a class="pill" href="#/person/${id}">Full page</a></div></div>
  <div class="in">${p.f?`<section class="box flag"><h3>Needs checking</h3>${p.f.map(f=>`<p>${esc(f)}</p>`).join('')}</section>`:''}
  ${p.g?`<section class="box"><h3>Photos</h3><div class="strip">${p.g.map(([f,c,t],i)=>`<button data-photo="${i}" aria-label="Open ${esc(c)}"><img loading="lazy" src="${safeUrl(t)}" alt="${esc(c)}"></button>`).join('')}</div></section>`:''}
  <section class="box"><h3>Life events</h3>${ev.length?`<dl>${ev.join('')}</dl>`:'<p style="margin:0">No dates or places recorded yet.</p>'}</section>

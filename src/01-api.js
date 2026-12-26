@@ -1,6 +1,5 @@
-// Talks to Baserow. The key lives only in this browser's storage, never in this file.
-const API = 'https://api.baserow.io/api';
-const KEY = 'family-app.key';
+// Talks to Baserow through the app's own server, which holds the key and checks who is signed in.
+const API = '/api/baserow';
 const HOME = 'family-app.home';
 
 class ApiError extends Error {
@@ -8,11 +7,10 @@ class ApiError extends Error {
 }
 
 const api = {
-  key: '',
   tables: null, // { people, census, database }
 
   async call(path, { method = 'GET', body, tries = 4 } = {}) {
-    const headers = { Authorization: `Token ${this.key}` };
+    const headers = {};
     const isForm = body instanceof FormData;
     if (body && !isForm) headers['Content-Type'] = 'application/json';
     let res;
@@ -33,15 +31,6 @@ const api = {
     const data = await res.json().catch(() => null);
     if (!res.ok) throw explain(res.status, data, method);
     return data;
-  },
-
-  async findTables() {
-    const all = await this.call('/database/tables/all-tables/');
-    for (const people of all.filter(t => t.name === 'People')) {
-      const census = all.find(t => t.name === 'Census Records' && t.database_id === people.database_id);
-      if (census) { this.tables = { people: people.id, census: census.id, database: people.database_id }; return; }
-    }
-    throw new ApiError('That key works, but it cannot see a database with "People" and "Census Records" tables. In Baserow, check that the key belongs to the right workspace.');
   },
 
   path(table, rest = '') { return `/database/rows/table/${this.tables[table]}/${rest}?user_field_names=true`; },
@@ -83,9 +72,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function explain(status, data, method) {
   const code = data?.error || '';
+  if (data?.message) return new ApiError(data.message, status, code); // from the app's own server
   const verb = { POST: 'add', PATCH: 'change', DELETE: 'delete' }[method] || 'read';
   if (status === 401 && /PERMISSION/.test(code)) return new ApiError(`Your Baserow key is not allowed to ${verb} records. You can allow it in Baserow under Settings, Database tokens.`, status, code);
-  if (status === 401) return new ApiError('Baserow did not accept that key. Check that all of it was copied.', status, code || 'KEY');
+  if (status === 401) return new ApiError('Baserow no longer accepts the saved key. The owner can replace it in Settings.', status, code || 'KEY');
   if (status === 403) return new ApiError(`Your Baserow key is not allowed to ${verb} records.`, status, code);
   if (status === 404) return new ApiError('That record is no longer in Baserow. It may have been deleted there.', status, code);
   if (/LIMIT/.test(code)) return new ApiError('Baserow says a plan limit was reached, so this was not saved.', status, code);

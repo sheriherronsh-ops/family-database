@@ -3,34 +3,102 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fakeBaserow, KEY } from './fake-baserow.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const FILE = new URL('../dist/Family%20Database.html', import.meta.url).href;
+import { serve } from './serve.mjs';
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(() => browser.close());
+const PASS = 'three odd words';
 
-async function start({ home = true } = {}) {
-  const db = fakeBaserow(), page = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+async function visit(site, hash = '') {
+  const page = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
   page.setDefaultTimeout(5000);
   const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await db.attach(page); await page.goto(FILE);
+  await site.db.attach(page); await page.goto(site.url + hash);
+  return { page, errors };
+}
+const enter = async (page, name = 'Ada', pass = PASS) => { await page.fill('#name', name); await page.fill('#pass', pass); await page.click('.start .btn'); };
+const fresh = async (page, pass = PASS) => { await page.fill('#new1', pass); await page.fill('#new2', pass); };
+const reload = page => page.reload();
+async function start({ home = true } = {}) {
+  const site = await serve(), { db } = site, { page, errors } = await visit(site);
   if (home) {
-    await page.fill('#key', KEY); await page.click('text=Open my records');
+    await page.fill('#name', 'Ada'); await fresh(page); await page.fill('#key', KEY); await page.click('text=Set up and open');
     await page.fill('#me', 'ada'); await page.keyboard.press('Enter');
     await page.waitForSelector('.hello');
   }
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(50); };
-  return { db, page, go, errors, toast: () => page.textContent('#toast span'), saved: () => page.waitForFunction(() => !document.querySelector('#dlg').open) };
+  return { site, db, page, go, errors, toast: () => page.textContent('#toast span'), saved: () => page.waitForFunction(() => !document.querySelector('#dlg').open) };
 }
+async function invited(o, name, role) {
+  const { page } = o;
+  await page.click('#settings'); await page.click('#who'); await page.fill('[name=who]', name); await page.selectOption('[name=role]', role); await page.click('[data-save]');
+  const link = await page.inputValue('#invite'); await page.click('footer [data-close]');
+  const v = await visit({ url: link, db: o.db }); await fresh(v.page, name + ' long password'); await v.page.click('.start .btn'); await v.page.click('text=Skip this'); await v.page.waitForSelector('.hello');
+  return { ...v, link };
+}
+const call = (page, method, path, body) => page.evaluate(async ([method, path, body]) => { const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return [r.status, await r.text()]; }, [method, path, body]);
 
-test('a wrong key is refused, a right one is remembered', async () => {
-  const { page } = await start({ home: false });
-  await page.fill('#key', 'nope'); await page.click('text=Open my records');
-  await page.waitForSelector('.problem:not([hidden])');
-  assert.match(await page.textContent('.problem'), /did not accept that key/);
-  assert.equal(await page.evaluate(() => localStorage.length), 0);
-  await page.fill('#key', KEY); await page.click('text=Open my records');
-  await page.click('text=Skip this'); await page.reload();
-  await page.waitForSelector('text=Who are you?');
+test('the owner sets up once, then signs in anywhere; the key never reaches the browser', async () => {
+  const { page, site } = await start({ home: false });
+  await page.fill('#name', 'Ada'); await fresh(page, 'short'); await page.fill('#key', KEY); await page.click('.start .btn'); await page.waitForSelector('text=at least 10');
+  await fresh(page); await page.fill('#key', 'not-the-key'); await page.click('.start .btn'); await page.waitForSelector('text=did not accept that key');
+  await page.fill('#key', KEY); await page.click('.start .btn'); await page.waitForSelector('text=Who are you?');
+  assert.equal(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie), '{}');
+  assert.ok(!site.sent.some(s => s.includes(KEY))); assert.ok(site.sent.length > 5);
+  const { page: phone } = await visit(site);
+  await enter(phone, 'Ada', 'wrong password'); await phone.waitForSelector('text=not right');
+  await enter(phone, ' ADA '); await phone.waitForSelector('text=Who are you?');
+  assert.ok(!JSON.stringify(site.all('SELECT * FROM users')).includes(PASS));
+});
+
+test('someone who may only look cannot change anything, even by hand', async () => {
+  const o = await start(), { page, link, errors } = await invited(o, 'cousin kit', 'viewer');
+  await page.evaluate(h => { location.hash = h; }, `#/person/${o.db.id.tom}`); await page.waitForSelector('.person');
+  for (const s of ['#add-person', '[data-act=edit]', '[data-act=relative]', 'section.quiet']) assert.equal(await page.locator(s).first().isVisible(), false, s);
+  assert.equal((await call(page, 'PATCH', `/api/baserow/database/rows/table/10/batch/`, { items: [] }))[0], 403);
+  assert.equal((await call(page, 'DELETE', `/api/baserow/database/rows/table/10/${o.db.id.tom}/`))[0], 403);
+  for (const [m, p] of [['GET', '/api/people'], ['POST', '/api/key'], ['POST', '/api/people']]) assert.equal((await call(page, m, p, m === 'POST' ? {} : undefined))[0], 403, p);
+  await page.click('#settings'); assert.equal(await page.locator('#dlg #newkey, #dlg #who').count(), 0);
+  assert.equal(o.db.log.length, 0);
+  const again = await visit({ url: link, db: o.db }); await again.page.waitForSelector('text=This link does not work');
+  assert.deepEqual(errors, []);
+});
+
+test('an editor can save; removing them signs them out', async () => {
+  const o = await start(), { page } = await invited(o, 'Ned', 'editor');
+  await page.evaluate(h => { location.hash = h; }, `#/person/${o.db.id.tom}`); await page.click('[data-act=edit]'); await page.fill('[name=Vocation]', 'Miller'); await page.click('[data-save]'); await page.waitForFunction(() => !document.querySelector('#dlg').open);
+  assert.equal(o.db.people.get(o.db.id.tom).Vocation, 'Miller');
+  await o.page.click('#settings'); await o.page.click('#who'); await o.page.click('.who [data-remove]'); await o.page.click('[data-save]'); await o.page.waitForSelector('text=Ned was removed');
+  assert.equal((await call(page, 'GET', '/api/baserow/database/rows/table/10/'))[0], 401);
+  await page.reload(); await enter(page, 'Ned', 'Ned long password'); await page.waitForSelector('text=not right');
+});
+
+test('only the family tables and known requests are passed on', async () => {
+  const { page, site } = await start();
+  for (const p of ['/api/baserow/database/rows/table/1/', '/api/baserow/database/tables/all-tables/', '/api/baserow/database/fields/table/10/', '/api/baserow/database/rows/table/10/..%2f1/', '/api/nothing']) assert.equal((await call(page, 'GET', p))[0], 404, p);
+  const { page: stranger } = await visit(site);
+  assert.equal((await call(stranger, 'GET', '/api/baserow/database/rows/table/10/'))[0], 401);
+  assert.equal((await fetch(`${site.url}/api/sign-out`, { method: 'POST', headers: { Origin: 'https://elsewhere.example' } })).status, 403);
+  const codes = []; for (let i = 0; i < 21; i++) codes.push((await call(stranger, 'POST', '/api/sign-in', { name: 'Ada', proof: 'a'.repeat(64) }))[0]);
+  assert.equal(codes.at(0), 400); assert.equal(codes.at(-1), 429);
+});
+
+test('a stranger with their own Baserow key cannot take over; the owner can get back in', async () => {
+  const { page, site } = await start(), { page: other } = await visit(site);
+  await other.click('#forgot'); await other.fill('#name', 'Mallory'); await fresh(other); await other.fill('#key', 'strangerkey1'); await other.click('.start .btn'); await other.waitForSelector('text=cannot see this family');
+  await other.fill('#name', 'Ada'); await fresh(other, 'a brand new one'); await other.fill('#key', KEY); await other.click('.start .btn'); await other.waitForSelector('text=Who are you?');
+  assert.equal((await call(page, 'GET', '/api/people'))[0], 401);
+  assert.equal(site.all('SELECT * FROM users').length, 1);
+});
+
+test('settings replace the key, change the password and sign out', async () => {
+  const { page, site, saved } = await start(), key = () => site.all("SELECT value FROM settings WHERE name = 'key'")[0].value;
+  await page.click('#settings'); await page.click('#newkey'); await page.fill('#dlg #key', 'bad-key-here'); await page.click('[data-save]'); await page.waitForSelector('#dlg >> text=did not accept'); assert.equal(key(), KEY);
+  await page.fill('#dlg #key', KEY); await page.click('[data-save]'); await saved();
+  await page.click('#settings'); await page.click('#newpass'); await page.fill('#dlg #pass', 'nope'); await fresh(page, 'another long one'); await page.click('[data-save]'); await page.waitForSelector('#dlg >> text=current password is not right');
+  await page.fill('#dlg #pass', PASS); await page.click('[data-save]'); await saved();
+  await page.click('#settings'); await page.click('#out'); await page.waitForSelector('#pass'); await enter(page); await page.waitForSelector('text=not right');
+  await enter(page, 'Ada', 'another long one'); await page.waitForSelector('text=Who are you?');
 });
 
 test('relationships are named from the home person', async () => {

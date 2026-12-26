@@ -113,8 +113,13 @@ dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padd
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:light-dark(#16241a,#eef4ed);color:light-dark(#fff,#16241a);border-radius:8px;padding:12px 20px;display:flex;gap:18px;align-items:center;z-index:50;box-shadow:0 8px 28px #0006;max-width:calc(100vw - 24px)}
 #toast button{border:0;background:none;color:light-dark(#a5e6b7,#1b6334);font-weight:700;padding:8px;flex:none}
 .start{max-width:520px;margin:8vh auto 0}.start h1{font-size:38px;margin-bottom:12px}.start h2{margin:36px 0 8px}.start .field{margin:22px 0 14px}.start .problem{margin-bottom:14px}.start ol{padding-left:22px;margin:0 0 18px}.start li{margin-bottom:6px}
+.start .after{margin-top:14px}.field>b{display:block}.start .field small{display:block;margin-top:3px}
 .end{height:1px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}#find{order:5;flex-basis:100%;max-width:none}#add-person{margin-left:auto}}
 @media(max-width:600px){main{padding:22px 14px 70px}#top{position:static;padding:8px 14px;gap:6px 8px}#top nav{order:4;flex-basis:100%;justify-content:space-between}#top nav a{padding:9px 10px}h1{font-size:27px}.hello h1{font-size:34px}.filters,.fields{grid-template-columns:minmax(0,1fr)}.fields{padding-inline:16px}.face.big{width:88px;height:88px;font-size:30px}.who{gap:14px}.node{width:220px}.bar .acts{margin-left:0}}
 @media(max-width:600px){.on-tree .brand,.on-tree #add-person{display:none}.on-tree #top nav{order:0;flex:1 1 0;gap:0}.on-tree #top nav a{padding:9px 8px}}
 @media(prefers-reduced-motion:no-preference){.card,.btn,.add{transition:border-color .15s,background .15s}}
+
+.who{list-style:none;margin:0;padding:0}.who li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 0;border-bottom:1px solid #0002}.who li>span{flex:1 1 150px}.who small{display:block}.who select{width:auto}
+/* Someone who may only look does not see the buttons that change things. The server refuses changes too. */
+.viewer :is(#add-person,#newc,section.quiet,[data-main],[data-remove],[data-act]:not([data-act=more],[data-act=photo])){display:none}

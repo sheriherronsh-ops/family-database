@@ -1,7 +1,7 @@
 // A stand-in for Baserow holding an invented family, so tests never touch real records.
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 export const KEY = 'practicekey123';
-const P = 10, C = 20;
+export const P = 10; const C = 20;
 const PEOPLE = ['Name', 'First Name', 'Last Name', 'Date Born', 'Birth Year', 'Birthplace', 'Gender', 'Race', 'Vocation', 'Parents', 'Spouses', 'Other Relatives', 'Biography', 'Date Died', 'Place Died', 'Suffix', 'Nickname', 'Possibly Living', 'Needs Checking', 'Name Notes', 'Name in Original Tree', 'Tree ID', 'Children', 'Census Records', 'Photos'];
 const CENSUS = ['Census Record', 'Person', 'Head of Household', 'Cohabitators', 'Census Year', 'Age at Census', 'Age Is', 'Relation to Head', 'Marital Status', 'State', 'County', 'District', 'Town/City', 'Vocation', 'Race', 'Source', 'Needs Checking', 'Census Image'];
 const LINK = { Parents: P, Spouses: P, 'Other Relatives': P, Children: P, 'Census Records': C, Person: P, 'Head of Household': P, Cohabitators: P };
@@ -48,6 +48,7 @@ export function fakeBaserow() {
   const handle = async route => {
     const q = route.request(), u = new URL(q.url()), m = q.method(), path = u.pathname.replace('/api', '');
     if (m === 'OPTIONS') return reply(route, 200);
+    if (q.headers().authorization === 'Token strangerkey1') return reply(route, 200, [{ id: 99, name: 'People', database_id: 9 }, { id: 98, name: 'Census Records', database_id: 9 }]);
     if (q.headers().authorization !== `Token ${KEY}`) return reply(route, 401, { error: 'ERROR_TOKEN_DOES_NOT_EXIST' });
     if (failNext && m !== 'GET') { const f = failNext; failNext = null; return f === 'drop' ? route.abort() : reply(route, f.status, { error: f.error }); }
     if (path === '/database/tables/all-tables/') return reply(route, 200, [{ id: 1, name: 'People', database_id: 1 }, { id: P, name: 'People', database_id: 2 }, { id: C, name: 'Census Records', database_id: 2 }]);
@@ -68,5 +69,5 @@ export function fakeBaserow() {
       if (m === 'DELETE') { t[table].delete(rowId); return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } }); }
     } catch (e) { return reply(route, 400, { error: String(e) }); }
   };
-  return { id, log, people: t[P], census: t[C], put, P, C, fail: f => { failNext = f; }, attach: async page => { await page.route('https://api.baserow.io/**', handle); await page.route('https://files.example/**', r => r.fulfill({ contentType: 'image/png', body: PIXEL })); } };
+  return { id, log, people: t[P], census: t[C], put, P, C, fail: f => { failNext = f; }, handle, attach: async page => { await page.route('https://files.example/**', r => r.fulfill({ contentType: 'image/png', body: PIXEL })); } };
 }

@@ -1,11 +1,15 @@
 # Family Database
 
-A one-page app for browsing and editing a family history kept in Baserow. `dist/Family Database.html` is the whole app: open it by double-clicking. `docs/` holds the same app for a web address, for phones and tablets.
+A web app for browsing and editing a family history kept in Baserow, with a login for each person.
 
 ## How it works
 
-- It reads and writes Baserow directly from the browser. There is no server.
-- The Baserow key is typed in once and kept in that browser's storage. It is never in this repository, and neither is any family data.
+- `public/` is the page. `server/worker.js` is a small Cloudflare Worker that serves it, signs people in, and passes their requests on to Baserow.
+- The Baserow key is held in the Worker's database (D1) and never sent to a browser. Only requests for the two family tables are passed on.
+- The owner invites people from Settings with a one-time link, as "Look only" or "Look and edit". The Worker enforces this, not just the page.
+- Passwords are stretched in the browser (PBKDF2, 600,000 rounds) and only a salted hash of the result is stored.
+- The first owner, and an owner who forgot the password, must give a Baserow key that can read the table in `PEOPLE_TABLE` (`wrangler.jsonc`).
+- `docs/` is the old GitHub Pages address, which points people to the new one.
 - It finds the `People` and `Census Records` tables by name, so they must keep those names and their column names.
 
 ## Rules it keeps when saving
@@ -19,7 +23,8 @@ A one-page app for browsing and editing a family history kept in Baserow. `dist/
 
     npm install
     npm test        # builds, then runs against an invented family, never real records
-    npm run build   # src/ and fonts/ into dist/
+    npm run build   # src/ and fonts/ into public/
+    npx wrangler deploy   # or push to main, once Cloudflare is connected to this repository
 
 Fonts: Literata and Source Sans 3, under the SIL Open Font License (see `fonts/`).
 
