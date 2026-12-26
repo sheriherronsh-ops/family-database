@@ -127,13 +127,27 @@ dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padd
 #toast button{border:0;background:none;color:light-dark(#a5e6b7,#1b6334);font-weight:700;padding:8px;flex:none}
 .start{max-width:520px;margin:8vh auto 0}.start h1{font-size:38px;margin-bottom:12px}.start h2{margin:36px 0 8px}.start .field{margin:22px 0 14px}.start .problem{margin-bottom:14px}.start ol{padding-left:22px;margin:0 0 18px}.start li{margin-bottom:6px}
 .start .after{margin-top:14px}.field>b{display:block}.start .field small{display:block;margin-top:3px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}#tq{flex:1 1 260px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 14px}
+.on-table main{max-width:1680px;padding-bottom:20px}.on-table .bar{margin-bottom:14px}.on-table .tabs{margin:0}
+.pickcols{position:relative}.pickcols summary{list-style:none;cursor:pointer}.pickcols summary::-webkit-details-marker{display:none}
+.pickcols>div{position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:250px;max-height:min(440px,60vh);overflow:auto;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 10px 30px #0005;padding:8px 16px}
+.rule{display:grid;grid-template-columns:minmax(0,210px) minmax(0,160px) minmax(0,300px) 44px;gap:8px;margin-bottom:8px}.rule select,.rule input{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 10px;width:100%}
+.found{color:var(--soft);display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;min-height:42px}
+.sheet{overflow:auto;height:calc(100dvh - 300px);min-height:380px;border:1px solid var(--edge);border-radius:8px;background:var(--card)}
+.sheet table{border-collapse:separate;border-spacing:0;font-size:16px;line-height:1.35}
+.sheet :is(th,td){padding:9px 14px;text-align:left;border-bottom:1px solid var(--edge);max-width:290px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-variant-numeric:tabular-nums}
+.sheet thead th{position:sticky;top:0;z-index:2;background:var(--wash);padding:0}.sheet thead button{border:0;background:none;width:100%;min-height:44px;padding:8px 14px;text-align:left;font-weight:600;white-space:nowrap}.sheet thead i{display:inline-block;width:18px;padding-left:6px;font-style:normal;font-size:11px;color:var(--link)}
+.sheet :is(thead,tbody) th:first-child{position:sticky;left:0;border-right:1px solid var(--edge)}.sheet thead th:first-child{z-index:3}.sheet tbody th{background:var(--card);z-index:1}.sheet tbody th a{font-weight:600;text-decoration:none}.sheet tbody th a:hover{text-decoration:underline}
+.sheet tbody tr:hover>*{background:var(--wash)}.sheet .none{padding:28px 18px;color:var(--soft)}
+.pics{display:flex;gap:6px;align-items:center}.pics img{width:30px;height:30px;object-fit:cover;object-position:50% 20%;border-radius:4px}
 .end{height:1px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}#find{order:5;flex-basis:100%;max-width:none}#add-person{margin-left:auto}}
 @media(max-width:600px){main{padding:22px 14px 70px}#top{position:static;padding:8px 14px;gap:6px 8px}#top nav{order:4;flex-basis:100%;justify-content:space-between}#top nav a{padding:9px 10px}h1{font-size:27px}.hello h1{font-size:34px}.filters,.fields{grid-template-columns:minmax(0,1fr)}.fields{padding-inline:16px}.face.big{width:88px;height:88px;font-size:30px}.who{gap:14px}.node{width:220px}.bar .acts{margin-left:0}}
 @media(max-width:600px){.on-tree .brand,.on-tree #add-person{display:none}.on-tree #top nav{order:0;flex:1 1 0;gap:0}.on-tree #top nav a{padding:9px 8px}}
+@media(max-width:600px){.rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.rule>:nth-child(3),.rule>:nth-child(3)+datalist{grid-row:2;grid-column:1/3}.tools{position:relative}.pickcols{position:static}.pickcols>div{left:0;width:auto}.rule [data-drop]{grid-row:1;grid-column:3}.sheet{height:calc(100dvh - 190px)}.sheet :is(th,td){max-width:220px}.sheet :is(thead,tbody) th:first-child{max-width:46vw}#top nav a{padding:9px 6px}}
 @media(prefers-reduced-motion:no-preference){.card,.btn,.add{transition:border-color .15s,background .15s}}
 
-.who{list-style:none;margin:0;padding:0}.who li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 0;border-bottom:1px solid #0002}.who li>span{flex:1 1 150px}.who small{display:block}.who select{width:auto}
+.logins{list-style:none;margin:0;padding:0}.logins li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 0;border-bottom:1px solid #0002}.logins li>span{flex:1 1 150px}.logins small{display:block}.logins select{width:auto}
 /* Someone who may only look does not see the buttons that change things. The server refuses changes too. */
 .viewer :is(#add-person,#newc,section.quiet,[data-main],[data-remove],[data-act]:not([data-act=more],[data-act=photo])){display:none}
 </style>
@@ -145,6 +159,7 @@ dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padd
     <a href="#/people" data-nav="people">People</a>
     <a href="#/tree" data-nav="tree">Tree</a>
     <a href="#/census" data-nav="census">Census</a>
+    <a href="#/table" data-nav="table">Table</a>
     <a href="#/check" data-nav="check">To check</a>
   </nav>
   <div id="find">
@@ -867,6 +882,100 @@ pages.check = which => {
 
 const missing = what => { view.innerHTML = `<p class="empty">That ${what} is not in the database. It may have been deleted. <a href="#/">Go home</a></p>`; };
 
+// The table page: every column of both Baserow tables, with search, filters and sorting.
+const TABLES = {
+  people: { label: 'People', one: 'person', many: 'people', name: 'Name', link: r => `#/person/${r.id}`,
+    show: ['Name', 'Date Born', 'Birthplace', 'Date Died', 'Place Died', 'Vocation', 'Parents', 'Spouses', 'Children', 'Needs Checking'],
+    all: ['Name', 'First Name', 'Last Name', 'Suffix', 'Nickname', 'Gender', 'Race', 'Date Born', 'Birth Year', 'Birthplace', 'Date Died', 'Place Died', 'Possibly Living', 'Vocation', 'Biography', 'Parents', 'Spouses', 'Children', 'Other Relatives', 'Census Records', 'Photos', 'Documents', 'Needs Checking', 'Name Notes', 'Name in Original Tree', 'Tree ID'] },
+  census: { label: 'Census Records', one: 'census record', many: 'census records', name: 'Census Record', link: r => `#/record/${r.id}`,
+    show: ['Census Record', 'Census Year', 'Age at Census', 'Relation to Head', 'State', 'County', 'Town/City', 'Vocation', 'Head of Household'],
+    all: ['Census Record', 'Person', 'Census Year', 'Age at Census', 'Age Is', 'Relation to Head', 'Marital Status', 'State', 'County', 'District', 'Town/City', 'Vocation', 'Race', 'Head of Household', 'Cohabitators', 'Source', 'Census Image', 'Needs Checking'] },
+};
+const NUMBERS = new Set(['Birth Year', 'Census Year', 'Age at Census']);
+const TESTS = {
+  has: ['contains', (v, x) => fold(v).includes(fold(x))], is: ['is exactly', (v, x) => fold(v) === fold(x)], not: ['is not', (v, x) => fold(v) !== fold(x)],
+  from: ['is at least', (v, x) => v !== '' && parseFloat(v) >= parseFloat(x)], to: ['is at most', (v, x) => v !== '' && parseFloat(v) <= parseFloat(x)],
+  empty: ['is empty', v => !v], filled: ['is not empty', v => !!v],
+};
+const NO_VALUE = new Set(['empty', 'filled']);
+const grid = { at: 'people', people: { text: '', rules: [], sort: 'Name', down: false }, census: { text: '', rules: [], sort: 'Census Record', down: false } };
+const cellText = (r, f) => { const v = r[f]; return Array.isArray(v) ? v.map(x => x.visible_name || x.value || '').filter(Boolean).join('; ') : String(v ?? '').trim(); };
+
+pages.table = which => {
+  if (Object.hasOwn(TABLES, which)) grid.at = which;
+  const at = grid.at, T = TABLES[at], f = grid[at];
+  const rows = [...db[at].values()], has = new Set(Object.keys(rows[0] || {})), all = T.all.filter(c => has.has(c));
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(`table-${at}`)); } catch { /* use the usual columns */ }
+  let show = all.filter(c => c === T.name || (Array.isArray(saved) ? saved : T.show).includes(c));
+  // Search looks in every column, shown or not.
+  const everything = new Map(rows.map(r => [r.id, fold(all.map(c => cellText(r, c)).join(' '))]));
+
+  view.innerHTML = `<div class="bar"><h1>Table</h1><div class="tabs">${Object.entries(TABLES).map(([k, t]) => `<a href="#/table/${k}" ${k === at ? 'aria-current="page"' : ''}>${t.label} <small>${db[k].size.toLocaleString()}</small></a>`).join('')}</div></div>
+    <div class="tools"><input id="tq" type="search" value="${esc(f.text)}" placeholder="Search every column" aria-label="Search every column" autocomplete="off"><button class="btn" id="addrule">Add filter</button>
+      <details class="pickcols"><summary class="btn">Columns</summary><div>${all.filter(c => c !== T.name).map(c => `<label class="tick"><input type="checkbox" value="${esc(c)}" ${show.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}<button class="link" id="usual">Show the usual columns</button></div></details></div>
+    <div id="rules"></div><p class="found"><span id="count" aria-live="polite"></span> <button class="link" id="clear" hidden>Clear search and filters</button></p>
+    <div class="sheet" id="sheet" tabindex="0" role="region" aria-label="${T.label} table"><table><thead></thead><tbody></tbody></table></div>`;
+  const sheet = $('#sheet'), body = sheet.querySelector('tbody'), top = sheet.querySelector('thead');
+  let list = [], n = 0;
+
+  const cell = (r, c) => {
+    const t = cellText(r, c);
+    if (c === T.name) return `<th scope="row"><a href="${T.link(r)}">${esc(t || 'No name')}</a></th>`;
+    const pics = Array.isArray(r[c]) && r[c][0]?.url !== undefined ? images(r[c]) : null;
+    if (pics) return `<td>${r[c].length ? `<span class="pics">${pics.slice(0, 3).map(p => `<img src="${safeUrl(p.url)}" alt="${esc(p.visible_name)}" loading="lazy">`).join('')}${esc(plural(r[c].length, 'file'))}</span>` : ''}</td>`;
+    return `<td ${t.length > 34 ? `title="${esc(t.slice(0, 600))}"` : ''}>${esc(t.length > 200 ? t.slice(0, 200) + '…' : t)}</td>`;
+  };
+  const more = () => { body.insertAdjacentHTML('beforeend', list.slice(n, n + 80).map(r => `<tr>${show.map(c => cell(r, c)).join('')}</tr>`).join('')); n += 80; };
+  sheet.onscroll = () => { if (n < list.length && sheet.scrollTop + sheet.clientHeight > sheet.scrollHeight - 800) more(); };
+  const live = () => f.rules.filter(r => NO_VALUE.has(r.test) || r.value.trim());
+
+  const draw = () => {
+    const words = fold(f.text).split(/\s+/).filter(Boolean), rules = live();
+    list = rows.filter(r => words.every(w => everything.get(r.id).includes(w)) && rules.every(u => TESTS[u.test][1](cellText(r, u.field), u.value.trim())));
+    const way = f.down ? -1 : 1, by = new Map(list.map(r => [r.id, cellText(r, f.sort)])), order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    list.sort((a, b) => { const x = by.get(a.id), y = by.get(b.id); return !x - !y || way * order.compare(x, y); }); // blanks stay at the end
+    top.innerHTML = `<tr>${show.map(c => `<th scope="col" ${c === f.sort ? `aria-sort="${f.down ? 'descending' : 'ascending'}"` : ''}><button data-sort="${esc(c)}">${esc(c)}<i aria-hidden="true">${c === f.sort ? (f.down ? '▼' : '▲') : ''}</i></button></th>`).join('')}</tr>`;
+    body.innerHTML = ''; n = 0; sheet.scrollTop = 0;
+    if (list.length) more(); else body.innerHTML = `<tr><td class="none" colspan="${show.length}">Nothing matches. Try fewer letters, or remove a filter.</td></tr>`;
+    $('#count').textContent = list.length === rows.length ? `${plural(rows.length, T.one, T.many)}` : `${list.length.toLocaleString()} of ${plural(rows.length, T.one, T.many)}`;
+    $('#clear').hidden = !words.length && !f.rules.length;
+  };
+  const drawRules = focus => {
+    $('#rules').innerHTML = f.rules.map((u, i) => {
+      const values = [...new Set(rows.map(r => cellText(r, u.field)))].filter(v => v && v.length < 60).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), tests = Object.entries(TESTS).filter(([k]) => NUMBERS.has(u.field) || (k !== 'from' && k !== 'to'));
+      return `<div class="rule" data-i="${i}"><select data-k="field" aria-label="Column">${all.map(c => `<option ${c === u.field ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+        <select data-k="test" aria-label="Condition">${tests.map(([k, [t]]) => `<option value="${k}" ${k === u.test ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        ${NO_VALUE.has(u.test) ? '<span></span>' : `<input data-k="value" aria-label="Value" value="${esc(u.value)}" placeholder="Type or choose" list="rv${i}" autocomplete="off"><datalist id="rv${i}">${values.length <= 400 ? values.map(v => `<option value="${esc(v)}">`).join('') : ''}</datalist>`}
+        <button class="icon" data-drop aria-label="Remove this filter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+    }).join('');
+    if (focus) $('#rules .rule:last-child select')?.focus();
+  };
+  $('#rules').oninput = e => {
+    const u = f.rules[e.target.closest('.rule').dataset.i], k = e.target.dataset.k;
+    u[k] = e.target.value;
+    if (k === 'field') { u.value = ''; u.test = NUMBERS.has(u.field) ? 'is' : 'has'; }
+    if (k !== 'value') drawRules();
+    draw();
+  };
+  $('#rules').onclick = e => { const b = e.target.closest('[data-drop]'); if (b) { f.rules.splice(b.closest('.rule').dataset.i, 1); drawRules(); draw(); } };
+  $('#addrule').onclick = () => { f.rules.push(at === 'people' ? { field: 'Last Name', test: 'has', value: '' } : { field: 'Census Year', test: 'is', value: '' }); drawRules(true); draw(); };
+  $('#clear').onclick = () => { f.text = ''; f.rules = []; $('#tq').value = ''; drawRules(); draw(); $('#tq').focus(); };
+  $('#tq').oninput = e => { f.text = e.target.value; draw(); };
+  top.onclick = e => {
+    const c = e.target.closest('[data-sort]')?.dataset.sort;
+    if (!c) return;
+    f.down = f.sort === c && !f.down; f.sort = c; draw();
+    [...top.querySelectorAll('button')].find(b => b.dataset.sort === c).focus();
+  };
+  const setColumns = l => { show = all.filter(c => c === T.name || l.includes(c)); const x = sheet.scrollLeft; draw(); sheet.scrollLeft = x; };
+  const boxes = [...view.querySelectorAll('.pickcols input')];
+  view.querySelector('.pickcols').onchange = () => { const l = boxes.filter(b => b.checked).map(b => b.value); localStorage.setItem(`table-${at}`, JSON.stringify(l)); setColumns(l); };
+  $('#usual').onclick = () => { localStorage.removeItem(`table-${at}`); boxes.forEach(b => { b.checked = T.show.includes(b.value); }); setColumns(T.show); };
+  drawRules(); draw();
+};
+document.addEventListener('pointerdown', e => { const d = $('.pickcols[open]'); if (d && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => { const d = e.key === 'Escape' && $('.pickcols[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } });
+
 // Every form that writes to Baserow.
 const tidy = s => {
   s = s.trim().replace(/\s+/g, ' ');
@@ -1403,6 +1512,7 @@ function render() {
   const y = scrollY;
   if (page !== 'tree') familyTree.hide();
   document.body.classList.toggle('on-tree', page === 'tree');
+  document.body.classList.toggle('on-table', page === 'table');
   pages[page](id, new URLSearchParams(q));
   document.querySelectorAll('[data-nav]').forEach(a => {
     const on = a.dataset.nav === page || (page === 'person' && a.dataset.nav === 'people') || (page === 'record' && a.dataset.nav === 'census');
@@ -1579,11 +1689,11 @@ async function people() {
   const state = u => u.role === 'owner' ? 'Owner' : u.joined ? 'Has signed in' : u.until > Date.now() ? 'Invited, not signed in yet' : 'Invitation ran out';
   openForm({
     title: 'People who can sign in', save: 'Create invitation',
-    body: `<ul class="who wide">${list.map(u => `<li data-id="${u.id}" data-name="${esc(titled(u.name))}"><span><b>${esc(titled(u.name))}</b><small>${state(u)}</small></span>${u.role === 'owner' ? '' : `<select aria-label="What ${esc(titled(u.name))} can do">${CAN.map(([v, t]) => `<option value="${v}" ${v === u.role ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="link" data-invite>New link</button><button type="button" class="link bad" data-remove>Remove</button>`}</li>`).join('')}</ul>
+    body: `<ul class="logins wide">${list.map(u => `<li data-id="${u.id}" data-name="${esc(titled(u.name))}"><span><b>${esc(titled(u.name))}</b><small>${state(u)}</small></span>${u.role === 'owner' ? '' : `<select aria-label="What ${esc(titled(u.name))} can do">${CAN.map(([v, t]) => `<option value="${v}" ${v === u.role ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="link" data-invite>New link</button><button type="button" class="link bad" data-remove>Remove</button>`}</li>`).join('')}</ul>
       <h3 class="wide">Invite someone</h3>${field('Their name', 'who', '', { hint: 'They will sign in with this name.' })}${choose('They can', 'role', 'viewer', CAN)}`,
     setup: form => {
       const act = (b, path, body, then) => { b.disabled = true; ask(path, body).then(then).catch(e => { b.disabled = false; toast(e.message); }); };
-      form.querySelectorAll('.who [data-id]').forEach(li => {
+      form.querySelectorAll('.logins [data-id]').forEach(li => {
         const { id, name } = li.dataset, pick = li.querySelector('select');
         if (!pick) return;
         pick.oninput = e => e.stopPropagation();

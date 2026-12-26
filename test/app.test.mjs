@@ -68,7 +68,7 @@ test('an editor can save; removing them signs them out', async () => {
   const o = await start(), { page } = await invited(o, 'Ned', 'editor');
   await page.evaluate(h => { location.hash = h; }, `#/person/${o.db.id.tom}`); await page.click('[data-act=edit]'); await page.fill('[name=Vocation]', 'Miller'); await page.click('[data-save]'); await page.waitForFunction(() => !document.querySelector('#dlg').open);
   assert.equal(o.db.people.get(o.db.id.tom).Vocation, 'Miller');
-  await o.page.click('#settings'); await o.page.click('#who'); await o.page.click('.who [data-remove]'); await o.page.click('[data-save]'); await o.page.waitForSelector('text=Ned was removed');
+  await o.page.click('#settings'); await o.page.click('#who'); await o.page.click('.logins [data-remove]'); await o.page.click('[data-save]'); await o.page.waitForSelector('text=Ned was removed');
   assert.equal((await call(page, 'GET', '/api/baserow/database/rows/table/10/'))[0], 401);
   await page.reload(); await enter(page, 'Ned', 'Ned long password'); await page.waitForSelector('text=not right');
 });
@@ -252,4 +252,22 @@ test('an uncertain parent is dashed in the tree, noted in Baserow, and can be co
   await go(`#/person/${db.id.tom}`); assert.match(await page.textContent('.tier .kin'), /May be a step-parent/);
   await mark(''); assert.equal(db.people.get(db.id.tom)['Needs Checking'], 'Confirmed parent: Gus Marsh (b. 1890)');
   assert.equal(await page.locator('.tier .hint').count(), 0);
+});
+
+test('the table shows both tables, and searches, filters and sorts them', async () => {
+  const { page, go, db, errors } = await start();
+  await page.click('[data-nav=table]'); await page.waitForSelector('.sheet');
+  const names = () => page.locator('.sheet tbody th').allTextContents(), count = () => page.textContent('#count');
+  assert.equal(await count(), '7 people');
+  await page.fill('#tq', 'alder'); assert.deepEqual(await names(), ['Tom Marsh (b. 1920)']);
+  await page.fill('#tq', ''); await page.click('#addrule'); await page.fill('.rule input', 'marsh'); assert.equal(await count(), '5 of 7 people');
+  await page.click('#addrule'); await page.selectOption('.rule:last-child [data-k=field]', 'Birth Year'); await page.selectOption('.rule:last-child [data-k=test]', 'from'); await page.fill('.rule:last-child input', '1925');
+  await page.click('[data-sort="Date Born"]'); assert.deepEqual(await names(), ['Ned Marsh (b. 1925)', 'Ada Marsh (b. 1950)', 'Kit Marsh (b. 1952)']);
+  await page.click('[data-sort="Date Born"]'); assert.equal((await names())[0], 'Kit Marsh (b. 1952)');
+  await page.selectOption('.rule:last-child [data-k=field]', 'Date Died'); await page.selectOption('.rule:last-child [data-k=test]', 'empty'); assert.equal(await count(), '2 of 7 people');
+  await page.click('.sheet tbody a'); await page.waitForSelector('.person'); await page.goBack(); await page.waitForSelector('.sheet'); assert.equal(await count(), '2 of 7 people');
+  await page.click('#clear'); assert.equal(await count(), '7 people'); assert.equal(await page.locator('.rule').count(), 0);
+  await page.click('.pickcols summary'); await page.check('.pickcols [value=Biography]'); assert.ok((await page.textContent('.sheet tbody')).includes('<img src=x')); assert.equal(await page.evaluate(() => window.hacked), undefined);
+  await go('#/table/census'); assert.equal(await count(), '3 census records'); await page.click('#addrule'); await page.fill('.rule input', '1940'); assert.equal((await names()).length, 1);
+  await page.click('.sheet tbody a'); await page.waitForSelector(`text=1940`); assert.equal(db.log.length, 0); assert.deepEqual(errors, []);
 });

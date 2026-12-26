@@ -8,6 +8,7 @@ function render() {
   const y = scrollY;
   if (page !== 'tree') familyTree.hide();
   document.body.classList.toggle('on-tree', page === 'tree');
+  document.body.classList.toggle('on-table', page === 'table');
   pages[page](id, new URLSearchParams(q));
   document.querySelectorAll('[data-nav]').forEach(a => {
     const on = a.dataset.nav === page || (page === 'person' && a.dataset.nav === 'people') || (page === 'record' && a.dataset.nav === 'census');
@@ -184,11 +185,11 @@ async function people() {
   const state = u => u.role === 'owner' ? 'Owner' : u.joined ? 'Has signed in' : u.until > Date.now() ? 'Invited, not signed in yet' : 'Invitation ran out';
   openForm({
     title: 'People who can sign in', save: 'Create invitation',
-    body: `<ul class="who wide">${list.map(u => `<li data-id="${u.id}" data-name="${esc(titled(u.name))}"><span><b>${esc(titled(u.name))}</b><small>${state(u)}</small></span>${u.role === 'owner' ? '' : `<select aria-label="What ${esc(titled(u.name))} can do">${CAN.map(([v, t]) => `<option value="${v}" ${v === u.role ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="link" data-invite>New link</button><button type="button" class="link bad" data-remove>Remove</button>`}</li>`).join('')}</ul>
+    body: `<ul class="logins wide">${list.map(u => `<li data-id="${u.id}" data-name="${esc(titled(u.name))}"><span><b>${esc(titled(u.name))}</b><small>${state(u)}</small></span>${u.role === 'owner' ? '' : `<select aria-label="What ${esc(titled(u.name))} can do">${CAN.map(([v, t]) => `<option value="${v}" ${v === u.role ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="link" data-invite>New link</button><button type="button" class="link bad" data-remove>Remove</button>`}</li>`).join('')}</ul>
       <h3 class="wide">Invite someone</h3>${field('Their name', 'who', '', { hint: 'They will sign in with this name.' })}${choose('They can', 'role', 'viewer', CAN)}`,
     setup: form => {
       const act = (b, path, body, then) => { b.disabled = true; ask(path, body).then(then).catch(e => { b.disabled = false; toast(e.message); }); };
-      form.querySelectorAll('.who [data-id]').forEach(li => {
+      form.querySelectorAll('.logins [data-id]').forEach(li => {
         const { id, name } = li.dataset, pick = li.querySelector('select');
         if (!pick) return;
         pick.oninput = e => e.stopPropagation();
